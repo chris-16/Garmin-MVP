@@ -1,0 +1,641 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Garmin Fitness MVP</title>
+
+    <style>
+      :root{
+        --bg: #0b0f17;
+        --card: rgba(255,255,255,0.06);
+        --border: rgba(255,255,255,0.12);
+        --text: rgba(255,255,255,0.92);
+        --muted: rgba(255,255,255,0.65);
+        --muted2: rgba(255,255,255,0.45);
+        --good: #33d17a;
+        --warn: #f7b731;
+        --bad: #ff5c5c;
+        --shadow: 0 12px 40px rgba(0,0,0,0.35);
+      }
+
+      * { box-sizing: border-box; }
+      body{
+        margin:0;
+        font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+        color: var(--text);
+        background:
+          radial-gradient(1000px 600px at 10% 10%, rgba(124,92,255,0.25), transparent 60%),
+          radial-gradient(1000px 600px at 90% 20%, rgba(45,212,255,0.18), transparent 55%),
+          radial-gradient(1000px 600px at 50% 100%, rgba(51,209,122,0.10), transparent 55%),
+          var(--bg);
+        min-height: 100vh;
+      }
+
+      .shell{ max-width: 1050px; margin: 0 auto; padding: 28px 18px 54px; }
+      .topbar{ display:flex; align-items:center; justify-content:space-between; gap: 12px; margin-bottom: 18px; }
+      .brand{ display:flex; align-items:center; gap: 12px; }
+      .logo{
+        width: 42px; height: 42px; border-radius: 12px;
+        background: linear-gradient(135deg, rgba(124,92,255,0.95), rgba(45,212,255,0.85));
+        box-shadow: var(--shadow);
+      }
+      .brand h1{ font-size: 16px; margin: 0; letter-spacing: 0.2px; }
+      .brand .sub{ margin-top: 2px; font-size: 12px; color: var(--muted); }
+
+      .pill{
+        font-size: 12px; padding: 8px 10px; border: 1px solid var(--border);
+        background: rgba(255,255,255,0.04); border-radius: 999px; color: var(--muted);
+        max-width: 60vw; overflow:hidden; text-overflow: ellipsis; white-space: nowrap;
+      }
+
+      .grid{ display:grid; gap: 14px; }
+      .card{
+        background: var(--card); border: 1px solid var(--border);
+        border-radius: 18px; box-shadow: var(--shadow);
+      }
+      .card .inner{ padding: 18px; }
+
+      .split{ display:grid; grid-template-columns: 1.1fr 0.9fr; gap: 14px; }
+      @media (max-width: 900px){ .split{ grid-template-columns: 1fr; } }
+
+      .title{ font-size: 14px; margin: 0 0 6px; color: rgba(255,255,255,0.90); letter-spacing: 0.2px; }
+      .muted{ color: var(--muted); font-size: 12px; }
+
+      .btn{
+        display:inline-flex; align-items:center; justify-content:center; gap: 8px;
+        padding: 11px 14px; border-radius: 12px;
+        border: 1px solid rgba(255,255,255,0.12);
+        background: rgba(255,255,255,0.08);
+        color: var(--text); cursor: pointer; font-weight: 600;
+      }
+      .btn:hover{ background: rgba(255,255,255,0.10); }
+      .btn.primary{
+        background: linear-gradient(135deg, rgba(124,92,255,0.9), rgba(45,212,255,0.8));
+        border: none;
+      }
+      .btn:disabled{ opacity: 0.65; cursor:not-allowed; }
+
+      .field{ display:flex; flex-direction:column; gap: 6px; margin-bottom: 12px; }
+      label{ font-size: 12px; color: var(--muted); }
+
+      input{
+        width: 100%;
+        padding: 12px 12px;
+        border-radius: 12px;
+        border: 1px solid rgba(255,255,255,0.14);
+        background: rgba(0,0,0,0.25);
+        color: var(--text);
+        outline: none;
+      }
+      input::placeholder{ color: rgba(255,255,255,0.35); }
+      input:focus{
+        border-color: rgba(124,92,255,0.8);
+        box-shadow: 0 0 0 4px rgba(124,92,255,0.15);
+      }
+
+      .row2{ display:grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      @media (max-width: 560px){ .row2{ grid-template-columns: 1fr; } }
+
+      .toast{
+        display:none;
+        margin-top: 10px;
+        padding: 10px 12px;
+        border-radius: 12px;
+        border: 1px solid var(--border);
+        background: rgba(0,0,0,0.25);
+        color: var(--muted);
+        font-size: 12px;
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+      .toast.show{ display:block; }
+      .toast.good{ border-color: rgba(51,209,122,0.35); }
+      .toast.bad{ border-color: rgba(255,92,92,0.35); }
+      .toast.warn{ border-color: rgba(247,183,49,0.35); }
+
+      .kpis{ display:grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 10px; }
+      @media (max-width: 900px){ .kpis{ grid-template-columns: 1fr; } }
+
+      .kpi{
+        background: rgba(255,255,255,0.05);
+        border: 1px solid rgba(255,255,255,0.10);
+        border-radius: 16px;
+        padding: 14px;
+      }
+      .kpi .label{ font-size: 12px; color: var(--muted); }
+      .kpi .value{ font-size: 22px; font-weight: 800; margin-top: 6px; }
+      .kpi .hint{ font-size: 12px; color: var(--muted2); margin-top: 6px; }
+
+      .list{ display:flex; flex-direction:column; gap: 10px; margin-top: 12px; }
+      .item{
+        border: 1px solid rgba(255,255,255,0.10);
+        background: rgba(255,255,255,0.04);
+        border-radius: 14px;
+        padding: 12px 12px;
+        display:flex;
+        align-items:flex-start;
+        justify-content:space-between;
+        gap: 12px;
+      }
+      .item .left{ min-width: 0; }
+      .item .name{ font-weight: 700; font-size: 13px; }
+      .item .meta{ margin-top: 4px; font-size: 12px; color: var(--muted); }
+      .badge{
+        padding: 6px 10px;
+        border-radius: 999px;
+        border: 1px solid rgba(255,255,255,0.12);
+        background: rgba(255,255,255,0.06);
+        font-size: 12px;
+        color: var(--muted);
+        white-space: nowrap;
+      }
+
+      details{
+        margin-top: 12px;
+        border: 1px solid rgba(255,255,255,0.10);
+        border-radius: 14px;
+        background: rgba(0,0,0,0.25);
+        overflow: hidden;
+      }
+      summary{
+        cursor: pointer;
+        padding: 12px 12px;
+        font-size: 12px;
+        color: var(--muted);
+        user-select: none;
+      }
+      pre{
+        margin: 0;
+        padding: 12px;
+        font-size: 12px;
+        color: #c8ffb0;
+        background: #0b0b0b;
+        overflow-x: auto;
+      }
+
+      .hide{ display:none !important; }
+      .actions{ display:flex; gap:10px; align-items:center; margin-top: 6px; flex-wrap: wrap; }
+      .inline{ display:flex; gap:10px; align-items:center; }
+    </style>
+  </head>
+
+  <body>
+    <div class="shell">
+      <div class="topbar">
+        <div class="brand">
+          <div class="logo"></div>
+          <div>
+            <h1>Garmin Fitness MVP</h1>
+            <div class="sub">Login → Sync → Dashboard</div>
+          </div>
+        </div>
+        <div class="pill" id="envPill">Origin: —</div>
+      </div>
+
+      <!-- LOGIN VIEW -->
+      <div id="loginView" class="card">
+        <div class="inner">
+          <div class="title">Sign in to Garmin</div>
+          <div class="muted">If you’re running this UI locally, make sure it’s being served by Flask (recommended). Otherwise, set API Base URL below.</div>
+
+          <div style="height: 10px;"></div>
+
+          <div class="field">
+            <label>API Base URL (optional)</label>
+            <input id="apiBase" placeholder="Leave blank for same-origin (recommended). Example: http://127.0.0.1:8080" />
+            <div class="muted">If you opened this page via <code>file://</code> or from another dev server, you must set this.</div>
+          </div>
+
+          <div class="field">
+            <label>Email</label>
+            <input id="email" placeholder="you@example.com" autocomplete="username" />
+          </div>
+
+          <div class="field">
+            <label>Password</label>
+            <input id="password" placeholder="••••••••" type="password" autocomplete="current-password" />
+          </div>
+
+          <div class="row2">
+            <div class="field">
+              <label>Days back</label>
+              <input id="days" value="14" />
+            </div>
+
+            <div class="field">
+              <label>Activity details (optional)</label>
+              <div class="inline">
+                <label style="display:flex; gap:8px; align-items:center; margin:0;">
+                  <input id="details" type="checkbox" />
+                  include details
+                </label>
+                <input id="limit" value="20" style="max-width:120px;" />
+              </div>
+              <div class="muted" style="margin-top:6px;">Details can be heavier + slower. Default off.</div>
+            </div>
+          </div>
+
+          <div class="actions">
+            <button class="btn primary" id="syncBtn">Sync & View Dashboard</button>
+            <button class="btn" id="healthBtn" type="button">Test /health</button>
+            <button class="btn" id="clearBtn" type="button">Clear</button>
+          </div>
+
+          <div id="toast" class="toast"></div>
+
+          <details id="debugBox">
+            <summary>Debug info</summary>
+            <pre id="debugOut"></pre>
+          </details>
+        </div>
+      </div>
+
+      <!-- DASHBOARD VIEW -->
+      <div id="dashView" class="grid hide" style="margin-top: 14px;">
+        <div class="split">
+          <div class="card">
+            <div class="inner">
+              <div style="display:flex; justify-content:space-between; gap: 12px; align-items:flex-start;">
+                <div>
+                  <div class="title">Recovery Snapshot</div>
+                  <div class="muted" id="rangeText">—</div>
+                </div>
+                <div class="actions">
+                  <button class="btn" id="resyncBtn">Re-sync</button>
+                  <button class="btn" id="logoutBtn">Logout</button>
+                </div>
+              </div>
+
+              <div class="kpis" id="kpis"></div>
+
+              <div style="margin-top: 12px;">
+                <div class="title">Notes</div>
+                <div class="muted" id="missingText">—</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="inner">
+              <div class="title">Recent Activities</div>
+              <div class="muted">Showing latest 10 from the sync range.</div>
+              <div class="list" id="activityList"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="inner">
+            <div class="title">Raw JSON (debug)</div>
+            <div class="muted">Optional: helpful while developing.</div>
+
+            <details>
+              <summary>Toggle raw response</summary>
+              <pre id="rawJson"></pre>
+            </details>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const loginView = document.getElementById("loginView");
+      const dashView = document.getElementById("dashView");
+
+      const envPill = document.getElementById("envPill");
+      const apiBaseEl = document.getElementById("apiBase");
+
+      const emailEl = document.getElementById("email");
+      const passEl = document.getElementById("password");
+      const daysEl = document.getElementById("days");
+      const detailsEl = document.getElementById("details");
+      const limitEl = document.getElementById("limit");
+
+      const syncBtn = document.getElementById("syncBtn");
+      const healthBtn = document.getElementById("healthBtn");
+      const resyncBtn = document.getElementById("resyncBtn");
+      const logoutBtn = document.getElementById("logoutBtn");
+      const clearBtn = document.getElementById("clearBtn");
+
+      const toast = document.getElementById("toast");
+      const debugOut = document.getElementById("debugOut");
+      const debugBox = document.getElementById("debugBox");
+
+      const kpis = document.getElementById("kpis");
+      const activityList = document.getElementById("activityList");
+      const rawJson = document.getElementById("rawJson");
+      const rangeText = document.getElementById("rangeText");
+      const missingText = document.getElementById("missingText");
+
+      let lastRequest = null;
+
+      function nowIso(){ return new Date().toISOString(); }
+
+      function debugLog(obj){
+        try {
+          const line = `[${nowIso()}] ` + (typeof obj === "string" ? obj : JSON.stringify(obj, null, 2));
+          debugOut.textContent = (line + "\n\n" + debugOut.textContent).slice(0, 16000);
+          debugBox.open = true;
+        } catch {}
+      }
+
+      function showToast(msg, kind="") {
+        toast.textContent = msg;
+        toast.className = "toast show " + (kind ? kind : "");
+      }
+      function hideToast(){
+        toast.className = "toast";
+        toast.textContent = "";
+      }
+
+      function getApiBase(){
+        const raw = (apiBaseEl.value || "").trim();
+        if (!raw) return ""; // same-origin
+        return raw.replace(/\/+$/, ""); // strip trailing slash
+      }
+
+      function urlFor(path){
+        const base = getApiBase();
+        return base ? `${base}${path}` : path;
+      }
+
+      function fmtSeconds(sec){
+        if (!sec && sec !== 0) return "—";
+        const s = Number(sec);
+        const h = Math.floor(s / 3600);
+        const m = Math.floor((s % 3600) / 60);
+        return h > 0 ? `${h}h ${m}m` : `${m}m`;
+      }
+
+      function pickHRV(hrv_sleep){
+        if (hrv_sleep == null) return { value: "—", hint: "Not available on this account/device." };
+        if (typeof hrv_sleep === "number") return { value: `${hrv_sleep} ms`, hint: "HRV (sleep)" };
+        if (typeof hrv_sleep === "object") {
+          const candidates = ["hrv", "hrvValue", "value", "weeklyAvg", "avg", "rmssd", "overnightAvg"];
+          for (const k of candidates) {
+            if (k in hrv_sleep && hrv_sleep[k] != null) {
+              return { value: `${hrv_sleep[k]} ms`, hint: "HRV (sleep)" };
+            }
+          }
+        }
+        return { value: "—", hint: "HRV returned, but shape is unknown. Check raw JSON." };
+      }
+
+      function buildKpis(data){
+        kpis.innerHTML = "";
+
+        const hrv = pickHRV(data?.sleep_recovery?.hrv_sleep);
+
+        const bb = data?.sleep_recovery?.body_battery;
+        let bbText = "—";
+        let bbHint = "Not available.";
+        if (bb != null) {
+          bbText = "✓";
+          bbHint = "Body Battery data returned. Check raw JSON for fields.";
+          if (typeof bb === "object" && (bb.min != null || bb.max != null)) {
+            bbText = `${bb.min ?? "—"} → ${bb.max ?? "—"}`;
+            bbHint = "Body Battery (min → max)";
+          }
+        }
+
+        const stress = data?.sleep_recovery?.stress;
+        let stressText = "—";
+        let stressHint = "Not available.";
+        if (stress != null) {
+          stressText = "✓";
+          stressHint = "Stress data returned. Check raw JSON for fields.";
+          if (typeof stress === "object" && stress.avgStress != null) {
+            stressText = `${stress.avgStress}`;
+            stressHint = "Average stress";
+          }
+        }
+
+        const sleep = data?.sleep_recovery?.sleep;
+        let sleepText = "—";
+        let sleepHint = "Not available.";
+        if (sleep != null) {
+          sleepText = "✓";
+          sleepHint = "Sleep data returned. Check raw JSON for stages/score.";
+          if (typeof sleep === "object") {
+            const total = sleep.totalSleepSeconds ?? sleep.totalSleepTimeInSeconds ?? sleep.durationInSeconds ?? null;
+            if (total != null) {
+              sleepText = fmtSeconds(total);
+              sleepHint = "Total sleep";
+            }
+          }
+        }
+
+        const cards = [
+          { label: "HRV (sleep)", value: hrv.value, hint: hrv.hint },
+          { label: "Sleep", value: sleepText, hint: sleepHint },
+          { label: "Body Battery", value: bbText, hint: bbHint },
+          { label: "Stress", value: stressText, hint: stressHint },
+        ];
+
+        for (const c of cards) {
+          const div = document.createElement("div");
+          div.className = "kpi";
+          div.innerHTML = `
+            <div class="label">${c.label}</div>
+            <div class="value">${c.value}</div>
+            <div class="hint">${c.hint}</div>
+          `;
+          kpis.appendChild(div);
+        }
+      }
+
+      function buildActivities(data){
+        activityList.innerHTML = "";
+        const items = data?.activities?.summary || [];
+        const top = items.slice(0, 10);
+
+        if (!top.length) {
+          const empty = document.createElement("div");
+          empty.className = "muted";
+          empty.textContent = "No activities returned for this range.";
+          activityList.appendChild(empty);
+          return;
+        }
+
+        for (const a of top) {
+          const name = a?.name ?? "Activity";
+          const type = a?.type?.key ?? "—";
+          const start = a?.times?.startLocal ?? a?.times?.startGMT ?? "—";
+          const dur = a?.stats?.durationSec ? fmtSeconds(a.stats.durationSec) : "—";
+          const cal = a?.stats?.calories != null ? `${a.stats.calories} cal` : "—";
+
+          const row = document.createElement("div");
+          row.className = "item";
+          row.innerHTML = `
+            <div class="left">
+              <div class="name">${name}</div>
+              <div class="meta">${start} • ${dur} • ${cal}</div>
+            </div>
+            <div class="badge">${type}</div>
+          `;
+          activityList.appendChild(row);
+        }
+      }
+
+      function showDashboard(data){
+        loginView.classList.add("hide");
+        dashView.classList.remove("hide");
+
+        const r = data?.range;
+        rangeText.textContent = r ? `Range: ${r.start} → ${r.end} (days_back=${r.days_back})` : "—";
+
+        const missing = data?.meta?.missing_metrics || [];
+        missingText.textContent = missing.length
+          ? `Missing metrics: ${missing.join(", ")}`
+          : "All requested metrics returned for this account/device.";
+
+        buildKpis(data);
+        buildActivities(data);
+        rawJson.textContent = JSON.stringify(data, null, 2);
+      }
+
+      function showLogin(){
+        dashView.classList.add("hide");
+        loginView.classList.remove("hide");
+        hideToast();
+        rawJson.textContent = "";
+        kpis.innerHTML = "";
+        activityList.innerHTML = "";
+      }
+
+      async function fetchJsonSafe(url, options){
+        const t0 = performance.now();
+        debugLog({ step: "fetch:start", url, options: { ...options, body: options?.body ? "[redacted]" : undefined } });
+
+        const res = await fetch(url, options);
+
+        const ms = Math.round(performance.now() - t0);
+        const headers = {};
+        try { res.headers.forEach((v,k) => headers[k] = v); } catch {}
+
+        const raw = await res.text();
+        debugLog({ step: "fetch:response", url, status: res.status, ms, headers, raw_preview: raw.slice(0, 800) });
+
+        let json = null;
+        try { json = JSON.parse(raw); } catch {}
+
+        return { ok: res.ok, status: res.status, json, raw, headers, ms };
+      }
+
+      async function runSync(){
+        hideToast();
+        syncBtn.disabled = true;
+        resyncBtn.disabled = true;
+
+        const email = emailEl.value.trim();
+        const password = passEl.value;
+        const days_back = Number(daysEl.value || 14);
+        const include_details = !!detailsEl.checked;
+        const details_limit = Number(limitEl.value || 20);
+
+        if (!email || !password) {
+          showToast("Missing email or password.", "bad");
+          syncBtn.disabled = false;
+          resyncBtn.disabled = false;
+          return;
+        }
+
+        lastRequest = { email, password, days_back, include_details, details_limit };
+
+        const url = urlFor("/api/sync");
+        showToast("Syncing Garmin data…", "warn");
+
+        try {
+          const resp = await fetchJsonSafe(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(lastRequest)
+          });
+
+          if (!resp.json) {
+            showToast(`Server returned non-JSON (status ${resp.status}). Open Debug info.`, "bad");
+            debugLog({ step: "error:non-json", status: resp.status, raw: resp.raw?.slice(0, 2000) });
+            return;
+          }
+
+          const json = resp.json;
+
+          if (!resp.ok || !json.success) {
+            const rid = resp.headers?.["x-request-id"] || json?.request_id || json?.meta?.request_id;
+            const msg = json?.error ? json.error : `Request failed (${resp.status})`;
+            showToast(`${msg}${rid ? ` • request_id=${rid}` : ""}`, "bad");
+            debugLog({ step: "error:api", status: resp.status, request_id: rid, json });
+            return;
+          }
+
+          const rid = resp.headers?.["x-request-id"] || json?.meta?.request_id;
+          showToast(`Sync complete.${rid ? ` request_id=${rid}` : ""}`, "good");
+          showDashboard(json);
+
+        } catch (e) {
+          const msg = (e && e.message) ? e.message : String(e);
+          showToast("Network error: " + msg, "bad");
+          debugLog({ step: "error:network", message: msg, error: String(e), url });
+          console.error("Fetch failed:", e);
+        } finally {
+          syncBtn.disabled = false;
+          resyncBtn.disabled = false;
+        }
+      }
+
+      syncBtn.addEventListener("click", runSync);
+
+      healthBtn.addEventListener("click", async () => {
+        hideToast();
+        healthBtn.disabled = true;
+        const url = urlFor("/health");
+        showToast(`Checking ${url}…`, "warn");
+
+        try {
+          const resp = await fetchJsonSafe(url, { method: "GET" });
+          if (!resp.json) {
+            showToast(`Health returned non-JSON (${resp.status}). Open Debug info.`, "bad");
+            return;
+          }
+          showToast(`Health ${resp.status}: ${JSON.stringify(resp.json)}`, resp.ok ? "good" : "bad");
+        } catch (e) {
+          const msg = (e && e.message) ? e.message : String(e);
+          showToast("Health check network error: " + msg, "bad");
+          debugLog({ step: "error:health-network", message: msg, error: String(e), url });
+        } finally {
+          healthBtn.disabled = false;
+        }
+      });
+
+      resyncBtn.addEventListener("click", () => { if (lastRequest) runSync(); });
+
+      logoutBtn.addEventListener("click", () => {
+        passEl.value = "";
+        lastRequest = null;
+        showLogin();
+      });
+
+      clearBtn.addEventListener("click", () => {
+        emailEl.value = "";
+        passEl.value = "";
+        daysEl.value = "14";
+        detailsEl.checked = false;
+        limitEl.value = "20";
+        apiBaseEl.value = "";
+        hideToast();
+        debugOut.textContent = "";
+      });
+
+      // Boot info: show origin and whether this page is file://
+      const origin = location.origin;
+      const proto = location.protocol;
+      envPill.textContent = `Origin: ${proto === "file:" ? "file://" : origin}`;
+      if (proto === "file:") {
+        showToast("You opened this page as a file (file://). Set API Base URL to your Flask server (e.g. http://127.0.0.1:8080).", "warn");
+      }
+
+      showLogin();
+    </script>
+  </body>
+</html>
